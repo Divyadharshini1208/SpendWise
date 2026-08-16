@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/* Tailwind v4: class-based dark mode */
+@variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  :root {
+    --sw-bg: #f7f8fa;
+    --sw-surface: #ffffff;
+    --sw-border: #e5e7eb;
+    --sw-text: #111827;
+    --sw-muted: #6b7280;
+    --sw-accent: #0f766e;
+    --sw-accent-soft: #ccfbf1;
+  }
+
+  .dark {
+    --sw-bg: #0c0e12;
+    --sw-surface: #161a22;
+    --sw-border: #2a303c;
+    --sw-text: #f3f4f6;
+    --sw-muted: #9ca3af;
+    --sw-accent: #2dd4bf;
+    --sw-accent-soft: #134e4a;
+  }
+
+  html {
+    overflow-x: hidden;
+    background: var(--sw-bg);
+    color: var(--sw-text);
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    max-width: 100%;
+    overflow-x: hidden;
+    font-family: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--sw-bg);
+    color: var(--sw-text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #root {
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #0f766e;
+    outline-offset: 2px;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 128, 0.35);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.3);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.22s ease-out forwards;
+}
+
+/* Compact surface helpers */
+.sw-card {
+  background: var(--sw-surface);
+  border: 1px solid var(--sw-border);
+  border-radius: 1rem;
+}
+
+.sw-page {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 1024px) {
+  .sw-page {
+    padding-bottom: 2rem;
+  }
+}

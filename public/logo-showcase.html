@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpendWise Logo Showcase</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f0f25 0%, #1a1a3e 50%, #2d2d5f 100%);
+            color: #fff;
+            font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            font-size: 48px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #a78bfa, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .tagline {
+            text-align: center;
+            color: #a78bfa;
+            font-size: 14px;
+            letter-spacing: 2px;
+            margin-bottom: 50px;
+            text-transform: uppercase;
+        }
+        
+        .showcase-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+        
+        .showcase-card {
+            background: rgba(45, 45, 95, 0.4);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .showcase-card:hover {
+            background: rgba(45, 45, 95, 0.6);
+            border-color: rgba(124, 58, 237, 0.6);
+            transform: translateY(-5px);
+        }
+        
+        .showcase-card h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #e9d5ff;
+        }
+        
+        .showcase-card p {
+            font-size: 12px;
+            color: #a78bfa;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        .logo-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 200px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            background: rgba(26, 26, 62, 0.6);
+            border: 1px solid rgba(124, 58, 237, 0.2);
+        }
+        
+        .logo-display img, .logo-display svg {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+        }
+        
+        .size-info {
+            font-size: 11px;
+            color: #c4b5fd;
+            margin-top: 10px;
+        }
+        
+        .section {
+            margin-bottom: 60px;
+        }
+        
+        .section-title {
+            font-size: 24px;
+            margin-bottom: 30px;
+            color: #c4b5fd;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(124, 58, 237, 0.3);
+        }
+        
+        .usage-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .usage-card {
+            background: rgba(26, 26, 62, 0.5);
+            border: 1px solid rgba(124, 58, 237, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        
+        .usage-card h4 {
+            color: #a78bfa;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .usage-card p {
+            font-size: 12px;
+            color: #d8b4fe;
+            line-height: 1.6;
+        }
+        
+        .color-palette {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .color-swatch {
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+        }
+        
+        .color-name {
+            font-size: 12px;
+            color: #d8b4fe;
+            margin-top: 10px;
+        }
+        
+        .color-hex {
+            font-size: 11px;
+            color: #a78bfa;
+            margin-top: 5px;
+            font-family: monospace;
+        }
+        
+        .features-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .feature-item {
+            background: rgba(26, 26, 62, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #7c3aed;
+            font-size: 13px;
+            color: #c4b5fd;
+        }
+        
+        .feature-item::before {
+            content: "✓ ";
+            color: #a78bfa;
+            font-weight: bold;
+        }
+        
+        footer {
+            text-align: center;
+            padding-top: 40px;
+            border-top: 1px solid rgba(124, 58, 237, 0.2);
+            color: #a78bfa;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>SpendWise</h1>
+        <p class="tagline">Spend Smarter. Manage Better.</p>
+        
+        <!-- Logo Variations Section -->
+        <div class="section">
+            <h2 class="section-title">Logo Variations</h2>
+            <div class="showcase-grid">
+                <!-- Primary Logo -->
+                <div class="showcase-card">
+                    <h3>Primary Logo</h3>
+                    <p>Main logo for all applications. Use on dark backgrounds.</p>
+                    <div class="logo-display">
+                        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width: 140px; height: 140px;">
+                            <defs>
+                                <linearGradient id="bgGradient1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#1a1a3e;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#0f0f25;stop-opacity:1" />
+                                </linearGradient>
+                                <radialGradient id="rupeGradient1" cx="50%" cy="50%" r="50%">
+                                    <stop offset="0%" style="stop-color:#7c3aed;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#6d28d9;stop-opacity:1" />
+                                </radialGradient>
+                                <filter id="glow1">
+                                    <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                                    <feMerge>
+                                        <feMergeNode in="coloredBlur"/>
+                                        <feMergeNode in="SourceGraphic"/>
+                                    </feMerge>
+                                </filter>
+                                <linearGradient id="symbolGradient1" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#ffffff;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#e0e7ff;stop-opacity:1" />
+                                </linearGradient>
+                            </defs>
+                            <circle cx="100" cy="100" r="95" fill="url(#bgGradient1)" stroke="#7c3aed" stroke-width="1" opacity="0.8"/>
+                            <circle cx="100" cy="100" r="93" fill="none" stroke="#7c3aed" stroke-width="0.5" opacity="0.3" filter="url(#glow1)"/>
+                            <circle cx="100" cy="100" r="88" fill="url(#rupeGradient1)" opacity="0.15" filter="url(#glow1)"/>
+                            <circle cx="100" cy="100" r="85" fill="none" stroke="url(#rupeGradient1)" stroke-width="1.5" opacity="0.4"/>
+                            <g transform="translate(100, 100)">
+                                <path d="M -18 -25 L 18 -25" stroke="url(#symbolGradient1)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+                                <path d="M -18 -15 L 18 -15" stroke="url(#symbolGradient1)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+                                <path d="M 0 -12 L 0 28" stroke="url(#symbolGradient1)" stroke-width="5" stroke-linecap="round" fill="none"/>
+                                <path d="M -20 -2 L 8 -2" stroke="url(#symbolGradient1)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+                                <path d="M -15 28 Q 0 35 15 28" stroke="url(#symbolGradient1)" stroke-width="4" stroke-linecap="round" fill="none"/>
+                                <circle cx="0" cy="0" r="35" fill="none" stroke="#7c3aed" stroke-width="0.3" opacity="0.6" filter="url(#glow1)"/>
+                            </g>
+                            <circle cx="100" cy="100" r="95" fill="none" stroke="#7c3aed" stroke-width="2" opacity="0.6"/>
+                        </svg>
+                    </div>
+                    <div class="size-info">File: logo.svg | Size: 200×200px</div>
+                </div>
+                
+                <!-- App Icon Version -->
+                <div class="showcase-card">
+                    <h3>App Icon</h3>
+                    <p>Compact icon for navbar, favicon, and app launcher. Self-contained.</p>
+                    <div class="logo-display">
+                        <svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg" style="width: 140px; height: 140px;">
+                            <defs>
+                                <linearGradient id="bgGradient2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#2d2d5f;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#1a1a3e;stop-opacity:1" />
+                                </linearGradient>
+                                <radialGradient id="rupeGradient2" cx="50%" cy="50%" r="50%">
+                                    <stop offset="0%" style="stop-color:#a78bfa;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#7c3aed;stop-opacity:1" />
+                                </radialGradient>
+                                <filter id="glow2">
+                                    <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
+                                    <feMerge>
+                                        <feMergeNode in="coloredBlur"/>
+                                        <feMergeNode in="SourceGraphic"/>
+                                    </feMerge>
+                                </filter>
+                                <linearGradient id="symbolGradient2" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#ffffff;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#f0f4ff;stop-opacity:1" />
+                                </linearGradient>
+                            </defs>
+                            <rect width="180" height="180" rx="36" fill="url(#bgGradient2)"/>
+                            <circle cx="90" cy="90" r="80" fill="url(#rupeGradient2)" opacity="0.2" filter="url(#glow2)"/>
+                            <circle cx="90" cy="90" r="78" fill="none" stroke="#7c3aed" stroke-width="1" opacity="0.5"/>
+                            <g transform="translate(90, 90)">
+                                <path d="M -22 -30 L 22 -30" stroke="url(#symbolGradient2)" stroke-width="5" stroke-linecap="round" fill="none"/>
+                                <path d="M -22 -18 L 22 -18" stroke="url(#symbolGradient2)" stroke-width="5" stroke-linecap="round" fill="none"/>
+                                <path d="M 0 -15 L 0 32" stroke="url(#symbolGradient2)" stroke-width="6" stroke-linecap="round" fill="none"/>
+                                <path d="M -24 -3 L 10 -3" stroke="url(#symbolGradient2)" stroke-width="5" stroke-linecap="round" fill="none"/>
+                                <path d="M -18 32 Q 0 40 18 32" stroke="url(#symbolGradient2)" stroke-width="5" stroke-linecap="round" fill="none"/>
+                                <circle cx="0" cy="0" r="40" fill="none" stroke="#a78bfa" stroke-width="0.5" opacity="0.5" filter="url(#glow2)"/>
+                            </g>
+                            <circle cx="90" cy="90" r="76" fill="none" stroke="#a78bfa" stroke-width="0.5" opacity="0.3"/>
+                            <circle cx="90" cy="90" r="82" fill="none" stroke="#7c3aed" stroke-width="1.5" opacity="0.4"/>
+                        </svg>
+                    </div>
+                    <div class="size-info">File: icon.svg | Size: 180×180px</div>
+                </div>
+                
+                <!-- Light Background Version -->
+                <div class="showcase-card">
+                    <h3>Light Background</h3>
+                    <p>Use on light or white backgrounds. Maintains readability.</p>
+                    <div class="logo-display" style="background: #f3e8ff;">
+                        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width: 140px; height: 140px;">
+                            <defs>
+                                <linearGradient id="symbolGradient3" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#7c3aed;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#6d28d9;stop-opacity:1" />
+                                </linearGradient>
+                            </defs>
+                            <circle cx="100" cy="100" r="95" fill="#f3e8ff" stroke="#ddd6fe" stroke-width="1"/>
+                            <circle cx="100" cy="100" r="92" fill="none" stroke="#e9d5ff" stroke-width="0.5"/>
+                            <g transform="translate(100, 100)">
+                                <path d="M -18 -25 L 18 -25" stroke="url(#symbolGradient3)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+                                <path d="M -18 -15 L 18 -15" stroke="url(#symbolGradient3)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+                                <path d="M 0 -12 L 0 28" stroke="url(#symbolGradient3)" stroke-width="5" stroke-linecap="round" fill="none"/>
+                                <path d="M -20 -2 L 8 -2" stroke="url(#symbolGradient3)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+                                <path d="M -15 28 Q 0 35 15 28" stroke="url(#symbolGradient3)" stroke-width="4" stroke-linecap="round" fill="none"/>
+                            </g>
+                            <circle cx="100" cy="100" r="95" fill="none" stroke="#d8b4fe" stroke-width="1.5" opacity="0.7"/>
+                        </svg>
+                    </div>
+                    <div class="size-info">File: logo-light.svg | Size: 200×200px</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Key Features Section -->
+        <div class="section">
+            <h2 class="section-title">Design Features</h2>
+            <div class="features-list">
+                <div class="feature-item">Circular badge design with premium glow effects</div>
+                <div class="feature-item">Indian Rupee (₹) symbol as primary element</div>
+                <div class="feature-item">Dark navy/purple gradient color palette</div>
+                <div class="feature-item">Scalable SVG format for all resolutions</div>
+                <div class="feature-item">High contrast for accessibility and small sizes</div>
+                <div class="feature-item">Modern fintech aesthetic</div>
+                <div class="feature-item">Rounded corners for contemporary look</div>
+                <div class="feature-item">Subtle depth with glow and gradient effects</div>
+            </div>
+        </div>
+        
+        <!-- Color Palette Section -->
+        <div class="section">
+            <h2 class="section-title">Color Palette</h2>
+            <h3 style="margin-bottom: 15px; color: #c4b5fd; font-size: 16px;">Dark Mode (Primary)</h3>
+            <div class="color-palette">
+                <div class="color-swatch" style="background: #1a1a3e;">
+                    <div style="width: 60px; height: 60px; background: #1a1a3e; border-radius: 8px; margin: 0 auto 10px;"></div>
+                    <div class="color-name">Background Dark</div>
+                    <div class="color-hex">#1a1a3e</div>
+                </div>
+                <div class="color-swatch" style="background: #7c3aed;">
+                    <div style="width: 60px; height: 60px; background: #7c3aed; border-radius: 8px; margin: 0 auto 10px;"></div>
+                    <div class="color-name">Primary Purple</div>
+                    <div class="color-hex">#7c3aed</div>
+                </div>
+                <div class="color-swatch" style="background: #6d28d9;">
+                    <div style="width: 60px; height: 60px; background: #6d28d9; border-radius: 8px; margin: 0 auto 10px;"></div>
+                    <div class="color-name">Deep Purple</div>
+                    <div class="color-hex">#6d28d9</div>
+                </div>
+                <div class="color-swatch" style="background: #2d2d5f;">
+                    <div style="width: 60px; height: 60px; background: #2d2d5f; border-radius: 8px; margin: 0 auto 10px;"></div>
+                    <div class="color-name">Navy Accent</div>
+                    <div class="color-hex">#2d2d5f</div>
+                </div>
+                <div class="color-swatch" style="background: #a78bfa;">
+                    <div style="width: 60px; height: 60px; background: #a78bfa; border-radius: 8px; margin: 0 auto 10px;"></div>
+                    <div class="color-name">Light Purple</div>
+                    <div class="color-hex">#a78bfa</div>
+                </div>
+                <div class="color-swatch" style="background: #ffffff;">
+                    <div style="width: 60px; height: 60px; background: #ffffff; border-radius: 8px; margin: 0 auto 10px;"></div>
+                    <div class="color-name">Symbol White</div>
+                    <div class="color-hex">#ffffff</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Usage Guidelines Section -->
+        <div class="section">
+            <h2 class="section-title">Where to Use</h2>
+            <div class="usage-grid">
+                <div class="usage-card">
+                    <h4>🔗 Navbar Logo</h4>
+                    <p>Use <strong>icon.svg</strong> at 40-48px in the navbar. Works perfectly at this size with excellent readability.</p>
+                </div>
+                <div class="usage-card">
+                    <h4>🌐 Favicon</h4>
+                    <p>Use <strong>icon.svg</strong> exported as 32x32px or 64x64px PNG for browser tab and bookmarks.</p>
+                </div>
+                <div class="usage-card">
+                    <h4>📱 Mobile App Icon</h4>
+                    <p>Use <strong>icon.svg</strong> as 192x192px or 512x512px PNG for app stores and launchers.</p>
+                </div>
+                <div class="usage-card">
+                    <h4>🎯 Dashboard</h4>
+                    <p>Use <strong>logo.svg</strong> at 120-200px in dashboard welcome sections and headers.</p>
+                </div>
+                <div class="usage-card">
+                    <h4>🔐 Login Screen</h4>
+                    <p>Use <strong>logo-with-text.svg</strong> at 300-400px width for professional login page display.</p>
+                </div>
+                <div class="usage-card">
+                    <h4>💬 Splash Screen</h4>
+                    <p>Use <strong>logo.svg</strong> centered at 240-300px for app splash and loading screens.</p>
+                </div>
+                <div class="usage-card">
+                    <h4>📊 Documentation</h4>
+                    <p>Use <strong>logo-with-text.svg</strong> for README, documentation headers, and marketing materials.</p>
+                </div>
+                <div class="usage-card">
+                    <h4>🖼️ Light Backgrounds</h4>
+                    <p>Use <strong>logo-light.svg</strong> when placing logo on light, white, or colored backgrounds.</p>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>SpendWise Logo v1.0 | Created: August 2026 | Format: SVG (Vector)</p>
+            <p>All files located in /public/ directory • Production ready • Dark theme optimized</p>
+        </footer>
+    </div>
+</body>
+</html>

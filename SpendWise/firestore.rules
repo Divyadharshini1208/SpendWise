@@ -1,0 +1,68 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function ownsResource() {
+      return isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    
+    function ownsNewResource() {
+      return isAuthenticated() && request.resource.data.userId == request.auth.uid;
+    }
+    
+    // Updates may omit userId; keep ownership on the existing document.
+    function canUpdateResource() {
+      return ownsResource() &&
+        (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    // Resource-based reads work with where + orderBy queries.
+    // Avoid brittle request.query.where.size() checks that break list access
+    // after sign-out / sign-in when orderBy('date') is present.
+    match /transactions/{transactionId} {
+      allow read: if ownsResource();
+      allow create: if ownsNewResource();
+      allow update: if canUpdateResource();
+      allow delete: if ownsResource();
+    }
+
+    match /budgets/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    match /goals/{goalId} {
+      allow read: if ownsResource();
+      allow create: if ownsNewResource();
+      allow update: if canUpdateResource();
+      allow delete: if ownsResource();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if ownsResource();
+      allow create: if ownsNewResource();
+      allow update: if canUpdateResource();
+      allow delete: if ownsResource();
+    }
+  }
+}

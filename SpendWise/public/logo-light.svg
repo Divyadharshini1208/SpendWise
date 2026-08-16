@@ -1,0 +1,42 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- Define gradients and effects -->
+  <defs>
+    <linearGradient id="symbolGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#7c3aed;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#6d28d9;stop-opacity:1" />
+    </linearGradient>
+    
+    <filter id="softGlow">
+      <feGaussianBlur stdDeviation="1.5" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Outer circle - light background -->
+  <circle cx="100" cy="100" r="95" fill="#f3e8ff" stroke="#ddd6fe" stroke-width="1"/>
+  
+  <!-- Inner circle - subtle gradient -->
+  <circle cx="100" cy="100" r="92" fill="none" stroke="#e9d5ff" stroke-width="0.5"/>
+  
+  <!-- Rupee Symbol (₹) - Purple version for light background -->
+  <g transform="translate(100, 100)">
+    <!-- Top horizontal lines of ₹ -->
+    <path d="M -18 -25 L 18 -25" stroke="url(#symbolGradient)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="M -18 -15 L 18 -15" stroke="url(#symbolGradient)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    
+    <!-- Vertical bar -->
+    <path d="M 0 -12 L 0 28" stroke="url(#symbolGradient)" stroke-width="5" stroke-linecap="round" fill="none"/>
+    
+    <!-- Diagonal cross line (left) -->
+    <path d="M -20 -2 L 8 -2" stroke="url(#symbolGradient)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    
+    <!-- Curved bottom element -->
+    <path d="M -15 28 Q 0 35 15 28" stroke="url(#symbolGradient)" stroke-width="4" stroke-linecap="round" fill="none"/>
+  </g>
+  
+  <!-- Outer frame -->
+  <circle cx="100" cy="100" r="95" fill="none" stroke="#d8b4fe" stroke-width="1.5" opacity="0.7"/>
+</svg>
