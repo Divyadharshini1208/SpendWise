@@ -1,6 +1,98 @@
 import { isDateInMonth, getMonthKey } from './dateUtils';
 
 /**
+ * Determine whether a transaction is classified as a "Bank" payment.
+ * The app uses multiple non-cash methods (UPI, Credit Card, Debit Card,
+ * Bank Transfer, Other) — everything that is not Cash is treated as Bank.
+ * @param {string|null} paymentMethod
+ * @returns {boolean}
+ */
+export const isBankPayment = (paymentMethod) => {
+  return String(paymentMethod || '').toLowerCase() !== 'cash';
+};
+
+/**
+ * Determine whether a transaction is classified as a "Cash" payment.
+ * @param {string|null} paymentMethod
+ * @returns {boolean}
+ */
+export const isCashPayment = (paymentMethod) => {
+  return String(paymentMethod || '').toLowerCase() === 'cash';
+};
+
+/**
+ * Single source of truth for every dashboard metric.
+ *
+ * - Total Balance = Cash Balance + Bank Balance (NOT income − expense).
+ * - Cash Balance  = Cash Income − Cash Expenses.
+ * - Bank Balance  = Bank Income − Bank Expenses.
+ * - Income        = ALL income transactions regardless of payment method.
+ * - Expenses      = ALL expense transactions regardless of payment method.
+ * - Budget Left   = Monthly Budget − ALL expenses (both Cash and Bank).
+ *
+ * @param {Array} transactions
+ * @param {number} monthlyBudget
+ * @returns {{
+ *   totalIncome: number,
+ *   totalExpenses: number,
+ *   cashIncome: number,
+ *   cashExpenses: number,
+ *   cashBalance: number,
+ *   bankIncome: number,
+ *   bankExpenses: number,
+ *   bankBalance: number,
+ *   totalBalance: number,
+ *   budgetLeft: number
+ * }}
+ */
+export const calculateDashboardMetrics = (transactions = [], monthlyBudget = 0) => {
+  let totalIncome = 0;
+  let totalExpenses = 0;
+  let cashIncome = 0;
+  let cashExpenses = 0;
+  let bankIncome = 0;
+  let bankExpenses = 0;
+
+  transactions.forEach(tx => {
+    const amt = Number(tx.amount) || 0;
+    const isIncome = tx.type === 'income';
+    const isExpense = tx.type === 'expense';
+    if (!isIncome && !isExpense) return;
+
+    if (isIncome) {
+      totalIncome += amt;
+    } else {
+      totalExpenses += amt;
+    }
+
+    if (isCashPayment(tx.paymentMethod)) {
+      if (isIncome) cashIncome += amt;
+      else cashExpenses += amt;
+    } else {
+      if (isIncome) bankIncome += amt;
+      else bankExpenses += amt;
+    }
+  });
+
+  const cashBalance = cashIncome - cashExpenses;
+  const bankBalance = bankIncome - bankExpenses;
+  const budget = Number(monthlyBudget) || 0;
+
+  return {
+    totalIncome,
+    totalExpenses,
+    cashIncome,
+    cashExpenses,
+    cashBalance,
+    bankIncome,
+    bankExpenses,
+    bankBalance,
+    totalBalance: cashBalance + bankBalance,
+    budgetLeft: budget - totalExpenses
+  };
+};
+
+/**
  * Calculate total income, expense, and net balance
  * @param {Array} transactions 
  * @returns {Object} { totalIncome, totalExpenses, totalBalance }
@@ -23,6 +115,56 @@ export const calculateTotals = (transactions = []) => {
     totalExpenses,
     totalBalance: totalIncome - totalExpenses
   };
+};
+
+/**
+ * Calculate current cash balance from initial cash balance + cash transactions
+ * Cash income adds to cash; cash expense subtracts from cash.
+ * @param {Array} transactions 
+ * @param {number} initialCashBalance 
+ * @returns {number} Current cash balance
+ */
+export const calculateCashBalance = (transactions = [], initialCashBalance = 0) => {
+  const initial = Number(initialCashBalance) || 0;
+  let cashTotal = initial;
+
+  transactions.forEach(tx => {
+    const isCash = isCashPayment(tx.paymentMethod);
+    if (!isCash) return;
+
+    const amt = Number(tx.amount) || 0;
+    if (tx.type === 'income') {
+      cashTotal += amt;
+    } else if (tx.type === 'expense') {
+      cashTotal -= amt;
+    }
+  });
+
+  return cashTotal;
+};
+
+/**
+ * Calculate bank-related balance (non-cash transactions net)
+ * Transactions using methods other than Cash affect this balance.
+ * @param {Array} transactions 
+ * @returns {number} Bank balance
+ */
+export const calculateBankBalance = (transactions = []) => {
+  let bankTotal = 0;
+
+  transactions.forEach(tx => {
+    const isCash = isCashPayment(tx.paymentMethod);
+    if (isCash) return;
+
+    const amt = Number(tx.amount) || 0;
+    if (tx.type === 'income') {
+      bankTotal += amt;
+    } else if (tx.type === 'expense') {
+      bankTotal -= amt;
+    }
+  });
+
+  return bankTotal;
 };
 
 /**

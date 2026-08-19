@@ -8,10 +8,12 @@ import {
   deleteTransaction as apiDeleteTx 
 } from '../services/transactionService';
 import { fetchUserBudget, saveUserBudget } from '../services/budgetService';
+import { fetchInitialCashBalance, saveInitialCashBalance } from '../services/cashService';
 import { fetchGoals, addGoal as apiAddGoal, updateGoal as apiUpdateGoal, deleteGoal as apiDeleteGoal } from '../services/goalService';
 import { fetchNotifications, markNotificationAsRead as apiMarkRead, createNotification } from '../services/notificationService';
-import { calculateTotals, calculateMonthlyMetrics } from '../utils/calculations';
+import { calculateTotals, calculateMonthlyMetrics, calculateCashBalance, calculateBankBalance, calculateDashboardMetrics } from '../utils/calculations';
 import { generateFinancialInsights } from '../utils/insightsEngine';
+import { getUserStorageKeys, readStoredJSON, writeStoredJSON, hasValidUid } from '../utils/storageUtils';
 
 const DataContext = createContext();
 
@@ -22,6 +24,7 @@ export const DataProvider = ({ children }) => {
   const userUid = currentUser?.uid ?? null;
   const [transactions, setTransactions] = useState([]);
   const [budget, setBudgetState] = useState({ monthlyLimit: 0, categoryLimits: {} });
+  const [initialCashBalance, setInitialCashBalanceState] = useState(0);
   const [goals, setGoals] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
@@ -29,6 +32,8 @@ export const DataProvider = ({ children }) => {
   const sessionTokenRef = useRef(0);
   const prevUidRef = useRef(null);
   const retryCountRef = useRef(0);
+  // True once the current user's persisted localStorage data has been restored.
+  const localDataLoadedRef = useRef(false);
 
   const [toast, setToast] = useState(null);
 
@@ -42,10 +47,46 @@ export const DataProvider = ({ children }) => {
     setGoals([]);
     setNotifications([]);
     setBudgetState({ monthlyLimit: 0, categoryLimits: {} });
+    setInitialCashBalanceState(0);
     setLoadingData(false);
     lastLoadedUserRef.current = null;
+    localDataLoadedRef.current = false;
     sessionTokenRef.current += 1;
   }, []);
+
+  /**
+   * Restore the current user's localStorage data into React state BEFORE any
+   * persistence effect runs, so an empty array/object never clobbers data that
+   * was saved on disk. If a key does not exist, initialize with empty values.
+   */
+  const restoreLocalData = useCallback(() => {
+    if (!hasValidUid(userUid)) {
+      localDataLoadedRef.current = false;
+      return;
+    }
+
+    const keys = getUserStorageKeys(userUid);
+    const storedTxs = readStoredJSON(keys.transactions, []);
+    if (Array.isArray(storedTxs) && storedTxs.length > 0) {
+      setTransactions(storedTxs);
+    }
+
+    const storedBudget = readStoredJSON(keys.budget, null);
+    if (storedBudget && typeof storedBudget === 'object') {
+      setBudgetState({
+        monthlyLimit: Number(storedBudget.monthlyLimit) || 0,
+        categoryLimits: storedBudget.categoryLimits || {}
+      });
+    }
+
+    const storedCash = readStoredJSON(keys.cashBalance, null);
+    if (storedCash != null) {
+      setInitialCashBalanceState(Number(storedCash) || 0);
+    }
+
+    // Local cache fully restored — safe for persistence effects to run.
+    localDataLoadedRef.current = true;
+  }, [userUid]);
 
   const loadAllData = useCallback(async ({ force = false } = {}) => {
     if (loading) {
@@ -57,6 +98,10 @@ export const DataProvider = ({ children }) => {
       clearDataState();
       return;
     }
+
+    // Always restore the cached copy so the dashboard renders instantly and
+    // asynchronous Firestore fetches never appear as "empty data".
+    restoreLocalData();
 
     // Skip only when this user was already loaded successfully in this session.
     if (!force && lastLoadedUserRef.current === userUid) {
@@ -74,9 +119,10 @@ export const DataProvider = ({ children }) => {
         await auth.currentUser.getIdToken(true);
       }
 
-      const [txsData, budgetData, goalsData, notifsData] = await Promise.all([
+      const [txsData, budgetData, cashData, goalsData, notifsData] = await Promise.all([
         fetchTransactions(userUid),
         fetchUserBudget(userUid),
+        fetchInitialCashBalance(userUid),
         fetchGoals(userUid),
         fetchNotifications(userUid)
       ]);
@@ -85,12 +131,37 @@ export const DataProvider = ({ children }) => {
         return;
       }
 
-      setTransactions(txsData ?? []);
-      if (budgetData) setBudgetState(budgetData);
+      const nextTxs = Array.isArray(txsData) ? txsData : [];
+      const nextBudget = budgetData && typeof budgetData === 'object'
+        ? { monthlyLimit: Number(budgetData.monthlyLimit) || 0, categoryLimits: budgetData.categoryLimits || {} }
+        : { monthlyLimit: 0, categoryLimits: {} };
+      const nextCash = Number(cashData) || 0;
+
+      let mergedTxs = nextTxs;
+      const localTxs = readStoredJSON(getUserStorageKeys(userUid).transactions, []);
+      if (localDataLoadedRef.current && Array.isArray(localTxs) && localTxs.length > 0 && nextTxs.length > 0) {
+        // Prefer the richer source. Firestore is the source of truth when it
+        // returns data; if it returns empty but the local cache has data (e.g.
+        // offline), keep the cached copy.
+        mergedTxs = nextTxs.length > 0 ? nextTxs : localTxs;
+      } else if (!localDataLoadedRef.current && nextTxs.length > 0) {
+        mergedTxs = nextTxs;
+      }
+
+      setTransactions(mergedTxs);
+      setBudgetState(nextBudget);
+      setInitialCashBalanceState(nextCash);
       setGoals(goalsData ?? []);
       setNotifications(notifsData ?? []);
       lastLoadedUserRef.current = userUid;
       retryCountRef.current = 0;
+
+      // Successfully loaded from Firestore — refresh the local cache.
+      const keys = getUserStorageKeys(userUid);
+      writeStoredJSON(keys.transactions, mergedTxs);
+      writeStoredJSON(keys.budget, nextBudget);
+      writeStoredJSON(keys.cashBalance, nextCash);
+      localDataLoadedRef.current = true;
     } catch (err) {
       if (sessionTokenRef.current !== sessionToken) {
         return;
@@ -115,15 +186,18 @@ export const DataProvider = ({ children }) => {
 
       console.error('[DataContext] Error loading data:', message);
       showToast(message, 'error');
-      setTransactions([]);
-      setGoals([]);
-      setNotifications([]);
+      // Keep the localStorage-restored data visible instead of showing empty.
+      if (!localDataLoadedRef.current) {
+        setTransactions([]);
+        setGoals([]);
+        setNotifications([]);
+      }
     } finally {
       if (sessionTokenRef.current === sessionToken) {
         setLoadingData(false);
       }
     }
-  }, [clearDataState, loading, showToast, userUid]);
+  }, [clearDataState, loading, restoreLocalData, showToast, userUid]);
 
   // Clear on sign-out; force reload whenever the signed-in uid appears/changes.
   useEffect(() => {
@@ -152,7 +226,10 @@ export const DataProvider = ({ children }) => {
   }, [clearDataState, loadAllData, loading, userUid]);
 
   const totals = calculateTotals(transactions);
+  const cashBalance = calculateCashBalance(transactions, initialCashBalance);
+  const bankBalance = calculateBankBalance(transactions);
   const monthlyMetrics = calculateMonthlyMetrics(transactions, budget.monthlyLimit);
+  const dashboardMetrics = calculateDashboardMetrics(transactions, budget.monthlyLimit);
   const smartInsights = generateFinancialInsights(transactions, budget.monthlyLimit, 'INR');
 
   useEffect(() => {
@@ -176,13 +253,41 @@ export const DataProvider = ({ children }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [monthlyMetrics.budgetStatus, currentUser, loadingData, budget.monthlyLimit, userUid]);
 
+  // Persist the current user's data to per-UID localStorage keys. The guard
+  // `localDataLoadedRef.current` ensures we NEVER overwrite existing storage
+  // with an empty state before the user's cached data has been restored.
+  useEffect(() => {
+    if (!hasValidUid(userUid) || !localDataLoadedRef.current) return;
+    const keys = getUserStorageKeys(userUid);
+    writeStoredJSON(keys.transactions, transactions);
+  }, [transactions, userUid]);
+
+  useEffect(() => {
+    if (!hasValidUid(userUid) || !localDataLoadedRef.current) return;
+    const keys = getUserStorageKeys(userUid);
+    writeStoredJSON(keys.budget, budget);
+  }, [budget, userUid]);
+
+  useEffect(() => {
+    if (!hasValidUid(userUid) || !localDataLoadedRef.current) return;
+    const keys = getUserStorageKeys(userUid);
+    writeStoredJSON(keys.cashBalance, initialCashBalance);
+  }, [initialCashBalance, userUid]);
+
   const addTx = async (txData) => {
     if (!currentUser) {
       throw new Error('You must be signed in to add transactions.');
     }
     try {
       const created = await apiAddTx(txData, userUid);
-      setTransactions(prev => [created, ...prev]);
+      // Build the final array from the latest server result so persistence
+      // and UI always use the same transaction list (no stale state).
+      const nextTransactions = [created, ...transactions];
+      setTransactions(nextTransactions);
+      // Persist immediately using the same final array.
+      if (hasValidUid(userUid) && localDataLoadedRef.current) {
+        writeStoredJSON(getUserStorageKeys(userUid).transactions, nextTransactions);
+      }
       showToast(`${txData.type === 'income' ? 'Income' : 'Expense'} added successfully!`, 'success');
       return created;
     } catch (err) {
@@ -197,7 +302,11 @@ export const DataProvider = ({ children }) => {
     }
     try {
       const updated = await apiUpdateTx(id, updatedFields, userUid);
-      setTransactions(prev => prev.map(t => t.id === id ? { ...t, ...updated } : t));
+      const nextTransactions = transactions.map(t => t.id === id ? { ...t, ...updated } : t);
+      setTransactions(nextTransactions);
+      if (hasValidUid(userUid) && localDataLoadedRef.current) {
+        writeStoredJSON(getUserStorageKeys(userUid).transactions, nextTransactions);
+      }
       showToast('Transaction updated successfully!', 'success');
       return updated;
     } catch (err) {
@@ -212,7 +321,11 @@ export const DataProvider = ({ children }) => {
     }
     try {
       await apiDeleteTx(id, userUid);
-      setTransactions(prev => prev.filter(t => t.id !== id));
+      const nextTransactions = transactions.filter(t => t.id !== id);
+      setTransactions(nextTransactions);
+      if (hasValidUid(userUid) && localDataLoadedRef.current) {
+        writeStoredJSON(getUserStorageKeys(userUid).transactions, nextTransactions);
+      }
       showToast('Transaction deleted', 'info');
     } catch (err) {
       showToast(err.message, 'error');
@@ -228,6 +341,9 @@ export const DataProvider = ({ children }) => {
       const payload = { monthlyLimit: Number(newLimit), categoryLimits };
       const updated = await saveUserBudget(payload, userUid);
       setBudgetState(updated);
+      if (hasValidUid(userUid) && localDataLoadedRef.current) {
+        writeStoredJSON(getUserStorageKeys(userUid).budget, updated);
+      }
       showToast('Monthly budget updated!', 'success');
       return updated;
     } catch (err) {
@@ -290,11 +406,36 @@ export const DataProvider = ({ children }) => {
     }
   };
 
+  const setInitialCashBalance = async (amount) => {
+    if (!currentUser) {
+      throw new Error('You must be signed in to set your cash balance.');
+    }
+    try {
+      const updated = await saveInitialCashBalance(amount, userUid);
+      const numeric = Number(amount) || 0;
+      setInitialCashBalanceState(numeric);
+      if (hasValidUid(userUid) && localDataLoadedRef.current) {
+        writeStoredJSON(getUserStorageKeys(userUid).cashBalance, numeric);
+      }
+      showToast('Initial cash balance saved!', 'success');
+      return updated;
+    } catch (err) {
+      showToast(err.message, 'error');
+      throw err;
+    }
+  };
+
   const unreadCount = notifications.filter(n => !n.read).length;
 
   const value = {
     transactions,
     budget,
+    initialCashBalance,
+    cashBalance,
+    bankBalance,
+    dashboardMetrics,
+    totalBalance: dashboardMetrics.totalBalance,
+    budgetLeft: dashboardMetrics.budgetLeft,
     goals,
     notifications,
     unreadCount,
@@ -309,6 +450,7 @@ export const DataProvider = ({ children }) => {
     updateTx,
     deleteTx,
     updateBudget,
+    setInitialCashBalance,
     addGoal,
     updateGoal,
     deleteGoal,

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Settings as SettingsIcon, ShieldCheck, Sun, Moon, Monitor, ArrowLeft, Bell, Lock, Check } from 'lucide-react';
+import { useData } from '../context/DataContext';
+import { Settings as SettingsIcon, ShieldCheck, Sun, Moon, Monitor, ArrowLeft, Bell, Lock, Check, Banknote, Save } from 'lucide-react';
 
 const THEME_OPTIONS = [
   { id: 'light', label: 'Light', description: 'Light theme', icon: Sun },
@@ -11,6 +12,21 @@ const THEME_OPTIONS = [
 
 export const Settings = () => {
   const { themePreference, setThemePreference } = useAuth();
+  const { initialCashBalance, setInitialCashBalance } = useData();
+  const [cashInput, setCashInput] = useState(initialCashBalance ?? 0);
+  const [isSavingCash, setIsSavingCash] = useState(false);
+
+  const handleSaveCashBalance = async (e) => {
+    e.preventDefault();
+    const val = Number(cashInput);
+    if (isNaN(val) || val < 0) return;
+    setIsSavingCash(true);
+    try {
+      await setInitialCashBalance(val);
+    } finally {
+      setIsSavingCash(false);
+    }
+  };
 
   return (
     <div className="space-y-4 animate-fade-in max-w-2xl mx-auto">
@@ -77,6 +93,48 @@ export const Settings = () => {
             );
           })}
         </div>
+      </section>
+
+      <section className="sw-card p-4 sm:p-5 space-y-3">
+        <div className="flex items-center gap-2.5">
+          <div className="sw-icon-box w-9 h-9">
+            <Banknote className="w-4 h-4" />
+          </div>
+          <div>
+            <h3 className="sw-section-title">Cash Balance</h3>
+            <p className="text-xs text-[var(--sw-muted)] mt-0.5">Set your initial physical cash on hand</p>
+          </div>
+        </div>
+        <form onSubmit={handleSaveCashBalance} className="space-y-3">
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--sw-muted)] mb-1.5">
+              Initial Cash Balance (₹)
+            </label>
+            <input
+              type="number"
+              value={cashInput}
+              onChange={(e) => setCashInput(e.target.value)}
+              placeholder="e.g. 5000"
+              required
+              min="0"
+              step="any"
+              className="sw-input text-base font-semibold"
+            />
+            <p className="text-[10px] text-[var(--sw-faint)] mt-1">
+              Cash income adds to this amount; cash expenses subtract from it.
+            </p>
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={isSavingCash}
+              className="sw-btn-primary px-5 py-2.5 text-xs disabled:opacity-60"
+            >
+              <Save className="w-3.5 h-3.5" />
+              {isSavingCash ? 'Saving…' : 'Save Cash Balance'}
+            </button>
+          </div>
+        </form>
       </section>
 
       <section className="sw-card p-4 sm:p-5 space-y-3">

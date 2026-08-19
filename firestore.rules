@@ -51,6 +51,14 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /cashBalances/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if false;
+    }
+
     match /goals/{goalId} {
       allow read: if ownsResource();
       allow create: if ownsNewResource();

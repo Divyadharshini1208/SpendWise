@@ -15,7 +15,9 @@ import {
   PieChart as PieIcon,
   Plus,
   ArrowRight,
-  Receipt
+  Receipt,
+  Banknote,
+  Landmark
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatCurrency } from '../utils/formatters';
@@ -24,7 +26,7 @@ export const Dashboard = () => {
   const { currentUser } = useAuth();
   const {
     transactions,
-    totals,
+    dashboardMetrics,
     monthlyMetrics,
     budget,
     addTx,
@@ -111,31 +113,45 @@ export const Dashboard = () => {
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
         <SummaryCard
           title="Total Balance"
-          amount={totals.totalBalance}
+          amount={dashboardMetrics.totalBalance}
           icon={Wallet}
           type="neutral"
-          subtitle="Income − expenses"
+          subtitle="Cash + Bank balance"
         />
         <SummaryCard
           title="Income"
-          amount={totals.totalIncome}
+          amount={dashboardMetrics.totalIncome}
           icon={TrendingUp}
           type="income"
           subtitle="All earnings"
         />
         <SummaryCard
           title="Expenses"
-          amount={totals.totalExpenses}
+          amount={dashboardMetrics.totalExpenses}
           icon={TrendingDown}
           type="expense"
           subtitle="All spending"
         />
         <SummaryCard
           title="Budget Left"
-          amount={monthlyMetrics.remainingBudget}
+          amount={dashboardMetrics.budgetLeft}
           icon={PieIcon}
           type="budget"
           subtitle={budget.monthlyLimit > 0 ? `Cap ${formatCurrency(budget.monthlyLimit)}` : 'No monthly cap'}
+        />
+        <SummaryCard
+          title="Cash Balance"
+          amount={dashboardMetrics.cashBalance}
+          icon={Banknote}
+          type="neutral"
+          subtitle="Cash income − cash expenses"
+        />
+        <SummaryCard
+          title="Bank Balance"
+          amount={dashboardMetrics.bankBalance}
+          icon={Landmark}
+          type="neutral"
+          subtitle="Bank income − bank expenses"
         />
       </div>
 

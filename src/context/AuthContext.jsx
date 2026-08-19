@@ -9,6 +9,7 @@ import {
   sendResetEmail,
   updateUserProfile
 } from '../services/authService';
+import { getUserStorageKeys, readStoredJSON, writeStoredJSON, hasValidUid } from '../utils/storageUtils';
 
 const AuthContext = createContext();
 
@@ -79,16 +80,38 @@ export const AuthProvider = ({ children }) => {
       }
 
       let savedProfile = {};
+
+      // Prefer the per-user localStorage cache first so the profile renders
+      // instantly before Firestore returns (and survives offline sessions).
+      if (hasValidUid(firebaseUser.uid)) {
+        const cachedProfile = readStoredJSON(getUserStorageKeys(firebaseUser.uid).profile, {});
+        if (cachedProfile && typeof cachedProfile === 'object') {
+          savedProfile = { ...savedProfile, ...cachedProfile };
+        }
+      }
+
       try {
         const userDocRef = doc(db, 'users', firebaseUser.uid);
         const userDoc = await getDoc(userDocRef);
-        savedProfile = userDoc.exists() ? userDoc.data() : {};
+        savedProfile = userDoc.exists() ? { ...savedProfile, ...userDoc.data() } : savedProfile;
       } catch (err) {
         console.warn('[AuthContext] Could not load Firestore profile:', err);
       }
 
       const userObj = buildUserObject(firebaseUser, savedProfile);
       setCurrentUser(userObj);
+
+      // Persist the profile to the user's own key AFTER Firestore loads.
+      if (hasValidUid(firebaseUser.uid)) {
+        writeStoredJSON(getUserStorageKeys(firebaseUser.uid).profile, {
+          uid: userObj.uid,
+          name: userObj.name,
+          email: userObj.email,
+          photoURL: userObj.photoURL,
+          monthlyBudget: userObj.monthlyBudget,
+          theme: userObj.theme
+        });
+      }
 
       const savedTheme = savedProfile.theme;
       if (VALID_THEMES.includes(savedTheme)) {
@@ -145,6 +168,10 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = async () => {
+    // Sign out FIRST so the authenticated UID no longer resolves, then clear
+    // only in-memory auth state. We intentionally do NOT clear per-user
+    // localStorage keys (transactions, budget, profile, cash balance) and
+    // do NOT call localStorage.clear() — user data must survive sign-out.
     setCurrentUser(null);
     try {
       await logoutUser();
@@ -161,7 +188,19 @@ export const AuthProvider = ({ children }) => {
   const updateProfile = async (updatedFields) => {
     if (!currentUser) return;
     const updated = await updateUserProfile(currentUser.uid, updatedFields);
-    setCurrentUser((prev) => ({ ...prev, ...updated }));
+    const merged = { ...currentUser, ...updated };
+    setCurrentUser(merged);
+    // Keep the per-UID localStorage profile cache in sync.
+    if (hasValidUid(currentUser.uid)) {
+      writeStoredJSON(getUserStorageKeys(currentUser.uid).profile, {
+        uid: merged.uid,
+        name: merged.name,
+        email: merged.email,
+        photoURL: merged.photoURL,
+        monthlyBudget: merged.monthlyBudget,
+        theme: merged.theme
+      });
+    }
     return updated;
   };
 
